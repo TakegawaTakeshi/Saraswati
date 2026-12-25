@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Saraswati</title>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --panel: #ffffff;
+      --border: #e5e7eb;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --danger: #dc2626;
+      --page-filter: none;
+    }
+    [data-theme="sepia"] {
+      --bg: #efe6d5;
+      --panel: #f7f0e2;
+      --border: #dccfb8;
+      --text: #3b2f2f;
+      --muted: #7c6a58;
+      --accent: #9a5b13;
+      --danger: #b91c1c;
+      --page-filter: sepia(0.28) contrast(0.96);
+    }
+    [data-theme="dark"] {
+      --bg: #141417;
+      --panel: #1f2025;
+      --border: #2e3038;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #60a5fa;
+      --danger: #f87171;
+      --page-filter: invert(0.9) hue-rotate(180deg);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    header button, header select, header input {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 13px;
+    }
+    header button { cursor: pointer; }
+    header button:hover:not(:disabled) { border-color: var(--accent); }
+    header button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .primary-btn {
+      background: var(--accent) !important;
+      color: #ffffff !important;
+      border-color: var(--accent) !important;
+      font-weight: 600;
+    }
+    .primary-btn:hover { opacity: 0.9; }
+
+    #book-title {
+      font-weight: 600;
+      font-size: 14px;
+      margin-right: auto;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 280px;
+    }
+    #page-input { width: 60px; text-align: center; }
+    #subpage-badge {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .layout { display: flex; flex: 1; min-height: 0; }
+
+    aside {
+      width: 320px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    aside.hidden { display: none; }
+
+    .tabs { display: flex; border-bottom: 1px solid var(--border); }
+    .tabs button {
+      flex: 1;
+      padding: 10px 4px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .tabs button.active {
+      color: var(--accent);
+      border-bottom: 2px solid var(--accent);
+    }
+
+    .filters, .browse-bar {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .filters input, .filters select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+    .filter-row, .browse-controls { display: flex; gap: 6px; align-items: center; }
+    .browse-controls button {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .browse-path { font-size: 11px; color: var(--muted); word-break: break-all; }
+
+    .list { flex: 1; overflow-y: auto; padding: 6px; }
+    .item {
+      padding: 8px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .item:hover { background: var(--bg); }
+    .item.active { outline: 1px solid var(--accent); background: var(--bg); }
+    .item-info { flex: 1; min-width: 0; }
+    .item-title { font-size: 13px; font-weight: 500; word-break: break-word; }
+    .item-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .badge {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      margin-right: 5px;
+    }
+    .remove-btn {
+      flex-shrink: 0;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      border-radius: 5px;
+      padding: 3px 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .remove-btn:hover {
+      color: var(--danger);
+      border-color: var(--danger);
+      background: var(--panel);
+    }
+
+    main {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      position: relative;
+      min-width: 0;
+    }
+    main.paginated-mode {
+      padding: 0;
+      overflow: hidden;
+      background: var(--panel);
+    }
+    main.dragover { outline: 3px dashed var(--accent); outline-offset: -10px; }
+
+    #status-banner {
+      padding: 6px 12px;
+      margin-bottom: 10px;
+      border-radius: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+    }
+    #page-img {
+      max-width: 100%;
+      height: auto;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.18);
+      border-radius: 4px;
+      filter: var(--page-filter);
+      background: #fff;
+    }
+    #epub-frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: var(--panel);
+    }
+    #txt-viewport {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--panel);
+      position: relative;
+    }
+    #text-view {
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+      line-height: 1.75;
+      font-family: "Noto Serif", "Noto Sans Tibetan", "Noto Serif CJK TC", "Noto Serif CJK SC",
+        "Hiragino Mincho ProN", "PingFang TC", "Microsoft YaHei", Georgia, serif;
+      color: var(--text);
+      background: var(--panel);
+      margin: 0;
+    }
+    .empty {
+      color: var(--muted);
+      margin-top: 18vh;
+      text-align: center;
+      line-height: 1.8;
+    }
+    .empty h2 { margin: 0 0 6px; color: var(--text); font-size: 24px; }
+    .empty button {
+      margin-top: 14px;
+      padding: 9px 18px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body data-theme="light">
+  <header>
+    <button id="toggle-sidebar" title="Toggle Sidebar">☰</button>
+    <button id="open-file-btn" class="primary-btn" title="Open a book from any folder or drive">📂 Open File</button>
+    <input id="file-picker" type="file" accept=".txt,.pdf,.epub,.azw3,.djvu" class="hidden" />
+    <span id="book-title">Saraswati</span>
+
+    <button id="prev-btn" disabled title="Previous Page (← / PageUp)">◀ Prev</button>
+    <input id="page-input" type="number" min="1" value="1" disabled title="Jump to page / chapter" />
+    <span id="page-total">/ 0</span>
+    <span id="subpage-badge" class="hidden"></span>
+    <button id="next-btn" disabled title="Next Page (→ / Space / PageDown)">Next ▶</button>
+
+    <button id="bookmark-btn" disabled title="Save bookmark to bookmarks.ini">🔖 Bookmark</button>
+
+    <button id="zoom-out" title="Zoom Out / Smaller Font">−</button>
+    <button id="zoom-in" title="Zoom In / Larger Font">+</button>
+
+    <select id="theme-select" title="Theme">
+      <option value="light">Light</option>
+      <option value="sepia">Sepia</option>
+      <option value="dark">Dark</option>
+    </select>
+    <button id="refresh-btn" title="Rescan Library">↻</button>
+  </header>
+
+  <div class="layout">
+    <aside id="sidebar">
+      <div class="tabs">
+        <button id="tab-library" class="active">Library</button>
+        <button id="tab-folders">Folders</button>
+        <button id="tab-bookmarks">Bookmarks</button>
+        <button id="tab-toc">Contents</button>
+      </div>
+
+      <div id="library-pane" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+        <div class="filters">
+          <input id="search-input" type="search" placeholder="Search title..." />
+          <div class="filter-row">
+            <select id="source-filter"><option value="">All Sources</option></select>
+            <select id="ext-filter">
+              <option value="">All Formats</option>
+              <option value="epub">EPUB</option>
+              <option value="pdf">PDF</option>
+              <option value="azw3">AZW3</option>
+              <option value="djvu">DJVU</option>
+              <option value="txt">TXT</option>
+            </select>
+          </div>
+        </div>
+        <div id="book-list" class="list"></div>
+      </div>
+
+      <div id="folders-pane" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+        <div class="browse-bar">
+          <div class="browse-controls">
+            <button id="browse-home">🏠 Roots</button>
+            <button id="browse-up" disabled>⬆ Up</button>
+          </div>
+          <div id="browse-path" class="browse-path">Choose a folder or drive</div>
+        </div>
+        <div id="folder-list" class="list"></div>
+      </div>
+
+      <div id="bookmarks-pane" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+        <div class="filters">
+          <select id="bookmark-scope">
+            <option value="all">All Books</option>
+            <option value="current">Current Book Only</option>
+          </select>
+        </div>
+        <div id="bookmark-list" class="list"></div>
+      </div>
+
+      <div id="toc-pane" class="list hidden"></div>
+    </aside>
+
+    <main id="viewer">
+      <div id="status-banner" class="hidden"></div>
+      <div id="empty-state" class="empty">
+        <h2>Saraswati</h2>
+        Select a book from <strong>Library</strong>, browse drives/Google Drive in <strong>Folders</strong>, or jump to a saved <strong>Bookmark</strong>.<br />
+        Supported: <strong>TXT, PDF, EPUB, AZW3, DjVu</strong><br />
+        <button id="empty-open-btn" class="primary-btn">📂 Open File from Location</button>
+      </div>
+      <img id="page-img" class="hidden" alt="Book page" />
+      <iframe id="epub-frame" class="hidden" title="EPUB reader"></iframe>
+      <div id="txt-viewport" class="hidden">
+        <article id="text-view"></article>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const state = {
+      books: [],
+      bookmarks: [],
+      meta: null,
+      page: 0,
+      subpage: 0,
+      totalSubpages: 1,
+      pendingSubpage: 0,
+      txtStartLine: 1,
+      txtEndLine: 1,
+      txtTotalLines: 1,
+      scale: 1.5,
+      fontSize: 18,
+      browseParent: "",
+      renderToken: 0,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function setStatus(msg) {
+      const el = $("status-banner");
+      if (!msg) {
+        el.classList.add("hidden");
+        el.textContent = "";
+      } else {
+        el.textContent = msg;
+        el.classList.remove("hidden");
+      }
+    }
+
+    function currentEstLine() {
+      if (!state.meta || state.meta.mode !== "text") return null;
+      const ratio = state.totalSubpages > 1 ? state.subpage / state.totalSubpages : 0;
+      return state.txtStartLine + Math.round(ratio * (state.txtEndLine - state.txtStartLine));
+    }
+
+    function updateNavControls() {
+      if (!state.meta) return;
+      const { mode, total_pages } = state.meta;
+      $("page-input").value = state.page + 1;
+      $("prev-btn").disabled = (state.page <= 0 && state.subpage <= 0);
+      $("next-btn").disabled = (state.page >= total_pages - 1 && state.subpage >= state.totalSubpages - 1);
+
+      const badge = $("subpage-badge");
+      if (mode === "epub") {
+        badge.textContent = `Page ${state.subpage + 1} / ${state.totalSubpages}`;
+        badge.classList.remove("hidden");
+      } else if (mode === "text") {
+        const line = currentEstLine();
+        badge.textContent = `Page ${state.subpage + 1} / ${state.totalSubpages} · Line ${line}`;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+
+    function saveProgress() {
+      if (!state.meta) return;
+      const body = { page: state.page, subpage: state.subpage };
+      const line = currentEstLine();
+      if (line !== null) body.line = line;
+      fetch(`/api/books/${state.meta.id}/progress`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    }
+
+    function resetViewer() {
+      state.meta = null;
+      state.page = 0;
+      state.subpage = 0;
+      state.totalSubpages = 1;
+      $("book-title").textContent = "Saraswati";
+      document.title = "Saraswati";
+      $("page-input").disabled = true;
+      $("page-input").value = 1;
+      $("page-total").textContent = "/ 0";
+      $("subpage-badge").classList.add("hidden");
+      $("prev-btn").disabled = true;
+      $("next-btn").disabled = true;
+      $("bookmark-btn").disabled = true;
+      $("viewer").classList.remove("paginated-mode");
+      $("page-img").classList.add("hidden");
+      $("epub-frame").classList.add("hidden");
+      $("epub-frame").src = "about:blank";
+      $("txt-viewport").classList.add("hidden");
+      $("empty-state").classList.remove("hidden");
+      $("toc-pane").innerHTML = "";
+      setStatus("");
+      renderBookmarks();
+    }
+
+    function computeColumnMetrics(V, H) {
+      const colW = Math.min(760, Math.max(240, V - 72));
+      const gap = Math.max(32, V - colW);
+      const leftPad = Math.floor(gap / 2);
+      const rightPad = gap - leftPad;
+      const padY = H < 500 ? 18 : 28;
+      return { V, H, colW, gap, leftPad, rightPad, padY };
+    }
+
+    function paginateText(targetSubpage) {
+      const vp = $("txt-viewport");
+      const tv = $("text-view");
+      const V = vp.clientWidth;
+      const H = vp.clientHeight;
+      if (V < 50 || H < 50) return;
+
+      const { colW, gap, leftPad, rightPad, padY } = computeColumnMetrics(V, H);
+      tv.style.boxSizing = "border-box";
+      tv.style.width = `${V}px`;
+      tv.style.height = `${H}px`;
+      tv.style.padding = `${padY}px ${rightPad}px ${padY}px ${leftPad}px`;
+      tv.style.columnWidth = `${colW}px`;
+      tv.style.columnGap = `${gap}px`;
+      tv.style.columnFill = "auto";
+      tv.style.fontSize = `${state.fontSize}px`;
+      tv.style.transform = "translateX(0px)";
+
+      const total = Math.max(1, Math.ceil((tv.scrollWidth - 2) / V));
+      state.totalSubpages = total;
+      if (targetSubpage === "last") {
+        state.subpage = total - 1;
+      } else {
+        state.subpage = Math.max(0, Math.min(Number(targetSubpage) || 0, total - 1));
+      }
+      tv.style.transform = `translateX(-${state.subpage * V}px)`;
+      updateNavControls();
+      saveProgress();
+    }
+
+    function paginateEpubFrame(targetSubpage) {
+      const frame = $("epub-frame");
+      let doc;
+      try { doc = frame.contentDocument; } catch (_) { return; }
+      if (!doc || !doc.body) return;
+
+      const V = frame.clientWidth;
+      const H = frame.clientHeight;
+      if (V < 50 || H < 50) return;
+
+      const { colW, gap, leftPad, rightPad, padY } = computeColumnMetrics(V, H);
+      doc.documentElement.style.setProperty("width", `${V}px`, "important");
+      doc.documentElement.style.setProperty("height", `${H}px`, "important");
+      doc.documentElement.style.setProperty("margin", "0", "important");
+      doc.documentElement.style.setProperty("padding", "0", "important");
+      doc.documentElement.style.setProperty("overflow", "hidden", "important");
+
+      const b = doc.body;
+      b.style.setProperty("box-sizing", "border-box", "important");
+      b.style.setProperty("width", `${V}px`, "important");
+      b.style.setProperty("height", `${H}px`, "important");
+      b.style.setProperty("max-width", "none", "important");
+      b.style.setProperty("margin", "0", "important");
+      b.style.setProperty("padding", `${padY}px ${rightPad}px ${padY}px ${leftPad}px`, "important");
+      b.style.setProperty("column-width", `${colW}px`, "important");
+      b.style.setProperty("column-gap", `${gap}px`, "important");
+      b.style.setProperty("column-fill", "auto", "important");
+      b.style.setProperty("overflow", "visible", "important");
+      b.style.setProperty("font-size", `${state.fontSize}px`, "important");
+      b.style.setProperty("transform", "translateX(0px)", "important");
+
+      const total = Math.max(1, Math.ceil((b.scrollWidth - 2) / V));
+      state.totalSubpages = total;
+      if (targetSubpage === "last") {
+        state.subpage = total - 1;
+      } else {
+        state.subpage = Math.max(0, Math.min(Number(targetSubpage) || 0, total - 1));
+      }
+      b.style.setProperty("transform", `translateX(-${state.subpage * V}px)`, "important");
+      updateNavControls();
+      saveProgress();
+    }
+
+    function applySubpageInstant() {
+      if (!state.meta) return;
+      if (state.meta.mode === "text") {
+        const V = $("txt-viewport").clientWidth;
+        $("text-view").style.transform = `translateX(-${state.subpage * V}px)`;
+      } else if (state.meta.mode === "epub") {
+        const frame = $("epub-frame");
+        const V = frame.clientWidth;
+        try {
+          frame.contentDocument.body.style.setProperty("transform", `translateX(-${state.subpage * V}px)`, "important");
+        } catch (_) {}
+      }
+      updateNavControls();
+      saveProgress();
+    }
+
+    function repaginatePreservingPosition() {
+      if (!state.meta) return;
+      const ratio = state.totalSubpages > 1 ? state.subpage / (state.totalSubpages - 1) : 0;
+      if (state.meta.mode === "text") {
+        paginateText(0);
+        state.subpage = Math.round(ratio * (state.totalSubpages - 1));
+        applySubpageInstant();
+      } else if (state.meta.mode === "epub") {
+        paginateEpubFrame(0);
+        state.subpage = Math.round(ratio * (state.totalSubpages - 1));
+        applySubpageInstant();
+      }
+    }
+
+    function goNext() {
+      if (!state.meta) return;
+      if (state.meta.mode === "epub" || state.meta.mode === "text") {
+        if (state.subpage + 1 < state.totalSubpages) {
+          state.subpage++;
+          applySubpageInstant();
+          return;
+        }
+        if (state.page + 1 < state.meta.total_pages) {
+          state.page++;
+          state.pendingSubpage = 0;
+          renderPage();
+        }
+      } else if (state.page + 1 < state.meta.total_pages) {
+        state.page++;
+        renderPage();
+      }
+    }
+
+    function goPrev() {
+      if (!state.meta) return;
+      if (state.meta.mode === "epub" || state.meta.mode === "text") {
+        if (state.subpage > 0) {
+          state.subpage--;
+          applySubpageInstant();
+          return;
+        }
+        if (state.page > 0) {
+          state.page--;
+          state.pendingSubpage = "last";
+          renderPage();
+        }
+      } else if (state.page > 0) {
+        state.page--;
+        renderPage();
+      }
+    }
+
+    function handleReaderKey(e) {
+      if (["INPUT", "SELECT", "TEXTAREA"].includes(e.target?.tagName)) return;
+      if (e.key === "ArrowRight" || e.key === "PageDown" || (e.key === " " && !e.shiftKey)) {
+        e.preventDefault();
+        goNext();
+      } else if (e.key === "ArrowLeft" || e.key === "PageUp" || (e.key === " " && e.shiftKey)) {
+        e.preventDefault();
+        goPrev();
+      }
+    }
+
+    function switchTab(name) {
+      for (const t of ["library", "folders", "bookmarks", "toc"]) {
+        $(`tab-${t}`).classList.toggle("active", t === name);
+        $(`${t}-pane`).classList.toggle("hidden", t !== name);
+      }
+      if (name === "folders" && !$("folder-list").children.length) browsePath("");
+      if (name === "bookmarks") loadBookmarks();
+    }
+
+    async function loadLibrary() {
+      $("book-list").innerHTML = '<div class="item-meta" style="padding:10px">Loading library...</div>';
+      const res = await fetch("/api/books");
+      const data = await res.json();
+      state.books = data.books || [];
+
+      const sources = [...new Set(state.books.map((b) => b.source))];
+      const sel = $("source-filter");
+      const prev = sel.value;
+      sel.innerHTML = '<option value="">All Sources</option>' +
+        sources.map((s) => `<option value="${s}">${s}</option>`).join("");
+      sel.value = prev;
+      renderBookList();
+    }
+
+    async function loadBookmarks() {
+      const res = await fetch("/api/bookmarks");
+      const data = await res.json();
+      state.bookmarks = data.bookmarks || [];
+      renderBookmarks();
+    }
+
+    async function addBookmark() {
+      if (!state.meta) return;
+      let defaultLabel;
+      const line = currentEstLine();
+      if (state.meta.mode === "text" && line) {
+        defaultLabel = `Line ${line}`;
+      } else if (state.meta.mode === "epub") {
+        defaultLabel = `Chapter ${state.page + 1} · p. ${state.subpage + 1}`;
+      } else {
+        defaultLabel = `Page ${state.page + 1}`;
+      }
+
+      const label = prompt("Bookmark note (press Enter for default):", defaultLabel);
+      if (label === null) return;
+
+      const res = await fetch("/api/bookmarks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          book_id: state.meta.id,
+          page: state.page,
+          subpage: state.subpage,
+          line: line,
+          label: label.trim() || defaultLabel,
+          mode: state.meta.mode,
+        }),
+      });
+      if (!res.ok) {
+        alert("Failed to save bookmark.");
+        return;
+      }
+      await loadBookmarks();
+      const btn = $("bookmark-btn");
+      btn.textContent = "✓ Saved";
+      setTimeout(() => { btn.textContent = "🔖 Bookmark"; }, 1200);
+    }
+
+    async function deleteBookmark(bmId) {
+      await fetch(`/api/bookmarks/${bmId}`, { method: "DELETE" });
+      await loadBookmarks();
+    }
+
+    function renderBookmarks() {
+      const pane = $("bookmark-list");
+      const scope = $("bookmark-scope").value;
+      const list = scope === "current" && state.meta
+        ? state.bookmarks.filter((b) => b.book_id === state.meta.id)
+        : state.bookmarks;
+
+      if (!list.length) {
+        pane.innerHTML = '<div class="item-meta" style="padding:10px">No bookmarks yet. Open a book and click <strong>🔖 Bookmark</strong>.</div>';
+        return;
+      }
+
+      pane.innerHTML = "";
+      for (const bm of list) {
+        const div = document.createElement("div");
+        div.className = "item";
+        const loc = bm.ext === "txt" && bm.line > 0
+          ? `Line ${bm.line}`
+          : (bm.mode === "epub" ? `Ch ${bm.page + 1} · p. ${(bm.subpage || 0) + 1}` : `p. ${bm.page + 1}`);
+
+        const info = document.createElement("div");
+        info.className = "item-info";
+        info.innerHTML = `
+          <div class="item-title">🔖 ${escapeHtml(bm.label)}</div>
+          <div class="item-meta"><span class="badge">${bm.ext}</span>${escapeHtml(bm.book_title)} · ${loc}</div>
+          <div class="item-meta">${escapeHtml(bm.created_at || "")}</div>
+        `;
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "remove-btn";
+        delBtn.textContent = "✕";
+        delBtn.title = "Delete bookmark";
+        delBtn.onclick = (e) => { e.stopPropagation(); deleteBookmark(bm.id); };
+
+        div.appendChild(info);
+        div.appendChild(delBtn);
+        div.onclick = () => openBook(bm.book_id, bm.page, bm.subpage || 0);
+        pane.appendChild(div);
+      }
+    }
+
+    async function removeBook(book) {
+      const extra = book.source === "Opened Files"
+        ? "This will also remove its uploaded copy from Saraswati."
+        : "Your original file will NOT be deleted.";
+      if (!confirm(`Remove "${book.title}" from Library and clear its saved position?\n\n${extra}`)) return;
+      const res = await fetch(`/api/books/${book.id}`, { method: "DELETE" });
+      if (!res.ok) { alert("Failed to remove book from Library."); return; }
+      if (state.meta && state.meta.id === book.id) resetViewer();
+      await loadLibrary();
+      await loadBookmarks();
+    }
+
+    function renderBookList() {
+      const q = $("search-input").value.trim().toLowerCase();
+      const src = $("source-filter").value;
+      const ext = $("ext-filter").value;
+      const filtered = state.books.filter((b) =>
+        (!q || b.title.toLowerCase().includes(q)) &&
+        (!src || b.source === src) &&
+        (!ext || b.ext === ext)
+      );
+
+      if (!filtered.length) {
+        $("book-list").innerHTML = '<div class="item-meta" style="padding:10px">No books in Library. Click <strong>Open File</strong> or switch to <strong>Folders</strong>.</div>';
+        return;
+      }
+
+      $("book-list").innerHTML = "";
+      for (const b of filtered) {
+        const div = document.createElement("div");
+        div.className = "item" + (state.meta && state.meta.id === b.id ? " active" : "");
+
+        let progressLabel = "";
+        if (b.ext === "txt" && b.last_line > 0) {
+          progressLabel = ` · Line ${b.last_line}`;
+        } else if (b.last_page !== null && b.last_page !== undefined) {
+          progressLabel = (b.ext === "epub" || b.ext === "azw3")
+            ? ` · Ch ${b.last_page + 1} p.${(b.last_subpage || 0) + 1}`
+            : ` · p. ${b.last_page + 1}`;
+        }
+
+        const info = document.createElement("div");
+        info.className = "item-info";
+        info.innerHTML = `
+          <div class="item-title">${escapeHtml(b.title)}</div>
+          <div class="item-meta"><span class="badge">${b.ext}</span>${escapeHtml(b.source)}${progressLabel}</div>
+        `;
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "remove-btn";
+        delBtn.textContent = "✕";
+        delBtn.title = "Remove from Library & clear saved position";
+        delBtn.onclick = (e) => { e.stopPropagation(); removeBook(b); };
+
+        div.appendChild(info);
+        div.appendChild(delBtn);
+        div.onclick = () => openBook(b.id);
+        $("book-list").appendChild(div);
+      }
+    }
+
+    async function browsePath(path) {
+      $("folder-list").innerHTML = '<div class="item-meta" style="padding:10px">Loading folder...</div>';
+      const res = await fetch(`/api/browse?path=${encodeURIComponent(path)}`);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ detail: res.statusText }));
+        $("folder-list").innerHTML = `<div class="item-meta" style="padding:10px">${escapeHtml(err.detail || "Cannot open folder")}</div>`;
+        return;
+      }
+      const data = await res.json();
+      state.browseParent = data.parent || "";
+      $("browse-up").disabled = !data.parent;
+      $("browse-path").textContent = data.current || "Choose a root folder or drive";
+
+      const list = $("folder-list");
+      list.innerHTML = "";
+      if (!data.folders.length && !data.files.length) {
+        list.innerHTML = '<div class="item-meta" style="padding:10px">No subfolders or supported books here.</div>';
+        return;
+      }
+      for (const f of data.folders) {
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `<div class="item-info"><div class="item-title">📁 ${escapeHtml(f.name)}</div></div>`;
+        div.onclick = () => browsePath(f.path);
+        list.appendChild(div);
+      }
+      for (const file of data.files) {
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `<div class="item-info"><div class="item-title">📖 ${escapeHtml(file.name)}</div><div class="item-meta"><span class="badge">${file.ext}</span></div></div>`;
+        div.onclick = () => openBook(file.id);
+        list.appendChild(div);
+      }
+    }
+
+    async function uploadAndOpenFile(file) {
+      if (!file) return;
+      const prevTitle = $("book-title").textContent;
+      $("book-title").textContent = `Uploading ${file.name}...`;
+      setStatus(`Uploading ${file.name}...`);
+      try {
+        const res = await fetch(`/api/upload?filename=${encodeURIComponent(file.name)}`, {
+          method: "POST",
+          body: file,
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ detail: res.statusText }));
+          setStatus("");
+          alert(err.detail || "Could not open file");
+          $("book-title").textContent = prevTitle;
+          return;
+        }
+        const data = await res.json();
+        await openBook(data.id);
+      } catch (err) {
+        setStatus("");
+        alert(`Failed to upload file: ${err.message}`);
+        $("book-title").textContent = prevTitle;
+      }
+    }
+
+    async function openBook(bookId, targetPage = null, targetSubpage = null) {
+      if (state.meta && state.meta.id === bookId && targetPage !== null) {
+        if (state.page === targetPage && (state.meta.mode === "epub" || state.meta.mode === "text")) {
+          state.subpage = Math.max(0, Math.min(targetSubpage || 0, state.totalSubpages - 1));
+          applySubpageInstant();
+        } else {
+          state.page = targetPage;
+          state.pendingSubpage = targetSubpage || 0;
+          await renderPage();
+        }
+        return;
+      }
+
+      $("book-title").textContent = "Opening book...";
+      setStatus("Opening book...");
+      try {
+        const res = await fetch(`/api/books/${bookId}/meta`);
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ detail: res.statusText }));
+          setStatus("");
+          alert(err.detail || "Failed to open book");
+          $("book-title").textContent = "Saraswati";
+          return;
+        }
+        state.meta = await res.json();
+        state.page = targetPage !== null ? targetPage : (state.meta.last_page || 0);
+        state.pendingSubpage = targetSubpage !== null ? targetSubpage : (state.meta.last_subpage || 0);
+        state.subpage = 0;
+        state.totalSubpages = 1;
+
+        $("book-title").textContent = `${state.meta.title} (${state.meta.ext.toUpperCase()})`;
+        document.title = "Saraswati";
+        $("page-input").disabled = false;
+        $("page-input").max = state.meta.total_pages;
+        $("page-total").textContent = state.meta.mode === "epub"
+          ? `/ ${state.meta.total_pages} ch`
+          : (state.meta.mode === "text" ? `/ ${state.meta.total_pages} sec` : `/ ${state.meta.total_pages}`);
+        $("bookmark-btn").disabled = false;
+
+        renderToc();
+        await loadLibrary();
+        renderBookmarks();
+        await renderPage();
+      } catch (err) {
+        setStatus("");
+        alert(`Error opening book: ${err.message}`);
+        $("book-title").textContent = "Saraswati";
+      }
+    }
+
+    function renderToc() {
+      const pane = $("toc-pane");
+      pane.innerHTML = "";
+      if (!state.meta || !state.meta.toc.length) {
+        pane.innerHTML = '<div class="item-meta" style="padding:10px">No table of contents.</div>';
+        return;
+      }
+      const unit = state.meta.mode === "epub" ? "Chapter" : "Page";
+      for (const entry of state.meta.toc) {
+        const div = document.createElement("div");
+        div.className = "item";
+        div.style.paddingLeft = `${10 + (entry.level - 1) * 14}px`;
+        div.innerHTML = `<div class="item-info"><div class="item-title">${escapeHtml(entry.title)}</div><div class="item-meta">${unit} ${entry.page + 1}</div></div>`;
+        div.onclick = () => { state.page = entry.page; state.pendingSubpage = 0; renderPage(); };
+        pane.appendChild(div);
+      }
+    }
+
+    async function renderPage() {
+      if (!state.meta) return;
+      const token = ++state.renderToken;
+      const { id, mode, total_pages } = state.meta;
+      state.page = Math.max(0, Math.min(state.page, total_pages - 1));
+      const targetSub = state.pendingSubpage;
+      state.pendingSubpage = 0;
+
+      $("empty-state").classList.add("hidden");
+      $("viewer").scrollTop = 0;
+
+      const isPaginated = (mode === "epub" || mode === "text");
+      $("viewer").classList.toggle("paginated-mode", isPaginated);
+      $("page-img").classList.toggle("hidden", mode !== "pages");
+      $("epub-frame").classList.toggle("hidden", mode !== "epub");
+      $("txt-viewport").classList.toggle("hidden", mode !== "text");
+
+      if (mode === "text") {
+        setStatus("");
+        const res = await fetch(`/api/books/${id}/page/${state.page}`);
+        const data = await res.json();
+        if (token !== state.renderToken) return;
+        state.txtStartLine = data.start_line;
+        state.txtEndLine = data.end_line;
+        state.txtTotalLines = data.total_lines;
+        $("text-view").textContent = data.text;
+        requestAnimationFrame(() => {
+          if (token === state.renderToken) paginateText(targetSub);
+        });
+      } else if (mode === "epub") {
+        setStatus("");
+        const chapterPath = state.meta.chapters[state.page];
+        const encoded = chapterPath.split("/").map(encodeURIComponent).join("/");
+        const theme = document.body.dataset.theme || "light";
+        const frame = $("epub-frame");
+        frame.onload = () => {
+          if (token !== state.renderToken) return;
+          try {
+            frame.contentWindow.addEventListener("keydown", handleReaderKey);
+          } catch (_) {}
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              if (token === state.renderToken) paginateEpubFrame(targetSub);
+            });
+          });
+        };
+        frame.src = `/api/books/${id}/epub/${encoded}?theme=${theme}&font=${state.fontSize}`;
+      } else {
+        state.subpage = 0;
+        state.totalSubpages = 1;
+        updateNavControls();
+        setStatus(`Rendering page ${state.page + 1}...`);
+        const img = $("page-img");
+        img.onload = () => {
+          if (token !== state.renderToken) return;
+          setStatus("");
+          if (state.page + 1 < total_pages) {
+            const pre = new Image();
+            pre.src = `/api/books/${id}/page/${state.page + 1}?scale=${state.scale}`;
+          }
+        };
+        img.onerror = () => {
+          if (token !== state.renderToken) return;
+          setStatus(`Failed to render page ${state.page + 1}. Check saraswati logs.`);
+        };
+        img.src = `/api/books/${id}/page/${state.page}?scale=${state.scale}`;
+        saveProgress();
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    $("open-file-btn").onclick = () => $("file-picker").click();
+    $("empty-open-btn").onclick = () => $("file-picker").click();
+    $("file-picker").onchange = async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      await uploadAndOpenFile(file);
+    };
+
+    const viewer = $("viewer");
+    viewer.addEventListener("dragover", (e) => { e.preventDefault(); viewer.classList.add("dragover"); });
+    viewer.addEventListener("dragleave", () => viewer.classList.remove("dragover"));
+    viewer.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      viewer.classList.remove("dragover");
+      const file = e.dataTransfer?.files?.[0];
+      await uploadAndOpenFile(file);
+    });
+
+    $("toggle-sidebar").onclick = () => {
+      $("sidebar").classList.toggle("hidden");
+      requestAnimationFrame(() => repaginatePreservingPosition());
+    };
+    $("refresh-btn").onclick = () => { loadLibrary(); loadBookmarks(); };
+    $("search-input").oninput = renderBookList;
+    $("source-filter").onchange = renderBookList;
+    $("ext-filter").onchange = renderBookList;
+    $("bookmark-scope").onchange = renderBookmarks;
+    $("bookmark-btn").onclick = addBookmark;
+
+    $("tab-library").onclick = () => switchTab("library");
+    $("tab-folders").onclick = () => switchTab("folders");
+    $("tab-bookmarks").onclick = () => switchTab("bookmarks");
+    $("tab-toc").onclick = () => switchTab("toc");
+    $("browse-home").onclick = () => browsePath("");
+    $("browse-up").onclick = () => { if (state.browseParent) browsePath(state.browseParent); };
+
+    $("prev-btn").onclick = goPrev;
+    $("next-btn").onclick = goNext;
+    $("page-input").onchange = () => {
+      const val = parseInt($("page-input").value, 10);
+      if (!isNaN(val)) { state.page = val - 1; state.pendingSubpage = 0; renderPage(); }
+    };
+
+    $("zoom-in").onclick = () => {
+      if (!state.meta) return;
+      if (state.meta.mode === "text" || state.meta.mode === "epub") {
+        state.fontSize = Math.min(36, state.fontSize + 2);
+        repaginatePreservingPosition();
+      } else {
+        state.scale = Math.min(3.0, +(state.scale + 0.25).toFixed(2));
+        renderPage();
+      }
+    };
+    $("zoom-out").onclick = () => {
+      if (!state.meta) return;
+      if (state.meta.mode === "text" || state.meta.mode === "epub") {
+        state.fontSize = Math.max(12, state.fontSize - 2);
+        repaginatePreservingPosition();
+      } else {
+        state.scale = Math.max(0.75, +(state.scale - 0.25).toFixed(2));
+        renderPage();
+      }
+    };
+
+    $("theme-select").onchange = (e) => {
+      document.body.dataset.theme = e.target.value;
+      localStorage.setItem("saraswati-theme", e.target.value);
+      if (state.meta?.mode === "epub") {
+        state.pendingSubpage = state.subpage;
+        renderPage();
+      }
+    };
+    const savedTheme = localStorage.getItem("saraswati-theme");
+    if (savedTheme) {
+      $("theme-select").value = savedTheme;
+      document.body.dataset.theme = savedTheme;
+    }
+
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => repaginatePreservingPosition(), 120);
+    });
+
+    document.addEventListener("keydown", handleReaderKey);
+
+    loadLibrary();
+    loadBookmarks();
+  </script>
+</body>
+</html>

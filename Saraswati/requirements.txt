@@ -1,0 +1,6 @@
+fastapi>=0.115.0
+uvicorn>=0.32.0
+pymupdf>=1.25.0
+pillow>=10.0.0
+mobi>=0.4.0
+standard-imghdr>=3.13.0; python_version >= "3.13"

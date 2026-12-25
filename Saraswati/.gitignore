@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Saraswati runtime & user data
+bookmarks.ini
+*.ini.part
+*.json
+!package.json
+uploads/
+cache/
+saraswati.log
+.saraswati.pid
+*.part
+
+# Google Drive OAuth secrets (never commit!)
+credentials.json
+token.json
+
+# OS files
+.DS_Store
+Thumbs.db
